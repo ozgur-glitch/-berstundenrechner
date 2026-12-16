@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -11,9 +11,9 @@ import {
   Image
 } from 'react-native';
 
-// Hinweis: Passe den Pfad an deinen Projektordner an (z. B. './header.png' oder '../header.png')
-// Alternativ per GitHub-Raw-URL: { uri: 'https://raw.githubusercontent.com/USER/REPO/main/header.png' }
-const HEADER_BANNER_SOURCE = { uri: 'https://raw.githubusercontent.com/placeholder/repo/main/header.png' };
+// Trage hier deinen echten GitHub-Benutzernamen, Repository-Namen und Branch ein:
+// Beispiel: 'https://raw.githubusercontent.com/OezguerCetin/ueberstundenrechner/main/header.png'
+const GITHUB_HEADER_URL = 'https://raw.githubusercontent.com/DEIN-USER/DEIN-REPO/main/header.png';
 
 export default function App() {
   const [startTime, setStartTime] = useState('');
@@ -26,6 +26,10 @@ export default function App() {
   const [emailResult, setEmailResult] = useState(null);
   const [emailErrorMsg, setEmailErrorMsg] = useState('');
 
+  // Banner-Zustand für dynamisches Seitenverhältnis & Fehler-Fallback
+  const [bannerRatio, setBannerRatio] = useState(3);
+  const [bannerLoadError, setBannerLoadError] = useState(false);
+
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [result, setResult] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
@@ -35,6 +39,21 @@ export default function App() {
   const endTimeInputRef = useRef(null);
   const emailInputRef = useRef(null);
   const orderInputRef = useRef(null);
+
+  useEffect(() => {
+    setBannerLoadError(false);
+    Image.getSize(
+      GITHUB_HEADER_URL,
+      (width, height) => {
+        if (width > 0 && height > 0) {
+          setBannerRatio(width / height);
+        }
+      },
+      () => {
+        setBannerLoadError(true);
+      }
+    );
+  }, []);
 
   // Strikte Validierung für Uhrzeiten (HH:MM)
   const processAndValidateTimeInput = (text) => {
@@ -306,25 +325,23 @@ export default function App() {
       />
       <View style={[styles.mainContainer, { backgroundColor: theme.bg }]}>
 
-        {/* FULL-BLEED BANNER HEADER (ohne Titel und ohne Dark-Mode-Button) */}
+        {/* FULL-BLEED PANORAMA BANNER */}
         <View style={styles.headerBannerContainer}>
-          <Image
-            source={HEADER_BANNER_SOURCE}
-            style={styles.headerBannerImage}
-            resizeMode="cover"
-          />
-        </View>
-
-        {/* DARK MODE BUTTON AN NEUER STELLE UNTER DEM BANNER */}
-        <View style={styles.utilityRow}>
-          <TouchableOpacity
-            style={[styles.themeToggle, { backgroundColor: theme.cardBg, borderColor: theme.borderColor }]}
-            onPress={() => setIsDarkMode(!isDarkMode)}
-          >
-            <Text style={[styles.themeToggleText, { color: theme.primary }]}>
-              {isDarkMode ? '☀️ LIGHT MODE' : '🌙 DARK MODE'}
-            </Text>
-          </TouchableOpacity>
+          {!bannerLoadError ? (
+            <Image
+              source={{ uri: GITHUB_HEADER_URL }}
+              style={[styles.headerBannerImage, { aspectRatio: bannerRatio }]}
+              resizeMode="contain"
+              onError={() => setBannerLoadError(true)}
+            />
+          ) : (
+            <View style={styles.bannerFallbackBox}>
+              <Text style={styles.bannerFallbackTitle}>ÜBERSTUNDENRECHNER</Text>
+              <Text style={styles.bannerFallbackSub}>
+                header.png konnte nicht geladen werden – GITHUB_HEADER_URL prüfen
+              </Text>
+            </View>
+          )}
         </View>
 
         {/* TAB NAVIGATION */}
@@ -382,7 +399,7 @@ export default function App() {
                 activeTab === 'guide' && { color: isDarkMode ? '#090d16' : '#ffffff', fontWeight: '900' }
               ]}
             >
-              ANLEITUNG
+              ANLEITUNG & DESIGN
             </Text>
           </TouchableOpacity>
         </View>
@@ -605,15 +622,37 @@ export default function App() {
             </View>
           </View>
         ) : (
-          /* TAB 3: ANLEITUNG FÜR ERSTBENUTZER & ENTWICKLERINFO */
+          /* TAB 3: ANLEITUNG & DESIGN (inkl. Dark Mode) */
           <ScrollView contentContainerStyle={styles.guideScrollContainer} keyboardShouldPersistTaps="handled">
+            <View style={[styles.card, { backgroundColor: theme.cardBg, borderColor: theme.borderColor }]}>
+              <Text style={[styles.cardLabel, { color: theme.primary }]}>DESIGN & DARSTELLUNG</Text>
+              <View style={styles.themeRow}>
+                <View style={styles.themeRowText}>
+                  <Text style={[styles.guideStepTitle, { color: theme.textColor }]}>
+                    {isDarkMode ? 'Dark Mode aktiv' : 'Light Mode aktiv'}
+                  </Text>
+                  <Text style={[styles.guideStepDesc, { color: theme.subTextColor }]}>
+                    Wechsle zwischen hellem und dunklem App-Design.
+                  </Text>
+                </View>
+                <TouchableOpacity
+                  style={[styles.themeToggle, { backgroundColor: theme.inputBg, borderColor: theme.primary }]}
+                  onPress={() => setIsDarkMode(!isDarkMode)}
+                >
+                  <Text style={[styles.themeToggleText, { color: theme.primary }]}>
+                    {isDarkMode ? '☀️ LIGHT MODE' : '🌙 DARK MODE'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
             <View style={[styles.card, { backgroundColor: theme.cardBg, borderColor: theme.borderColor }]}>
               <Text style={[styles.cardLabel, { color: theme.primary }]}>SCHNELLSTART FÜR ERSTBENUTZER</Text>
 
               <View style={styles.guideStep}>
                 <Text style={[styles.guideStepTitle, { color: theme.textColor }]}>1. Überstunden berechnen (Tab „Überstunden“)</Text>
                 <Text style={[styles.guideStepDesc, { color: theme.subTextColor }]}>
-                  • Zeiten eingeben: Tippe einfach nur die Zahlen ein (z. B. 0800 → 08:00). Links steht STD (Startzeit), rechts OFB (Endzeit). Nach 4 Ziffern springt die App automatisch zum nächsten Feld. Mit „Reset“ leerst du beide Felder.{'\n'}
+                  • Zeiten eingeben: Tippe einfach die Ziffern ein (z. B. 0800 → 08:00). Links steht STD (Startzeit), rechts OFB (Endzeit). Nach 4 Ziffern springt die App automatisch weiter. Mit „Reset“ leerst du beide Felder.{'\n'}
                   • Flugzeugtyp wählen: Wähle „B747 & A340/600“ (Faktor 6) oder „Alle anderen“ (Faktor 4).{'\n'}
                   • Ergebnis ablesen: Unten siehst du die Gesamtdauer in Minuten und darunter deinen Wert in Industriezeit (z. B. 0,75 statt 45 Min.).
                 </Text>
@@ -629,14 +668,7 @@ export default function App() {
               <View style={styles.guideStep}>
                 <Text style={[styles.guideStepTitle, { color: theme.textColor }]}>3. E-Mail-Zeitabstand prüfen (Tab „E-Mail Rechner“)</Text>
                 <Text style={[styles.guideStepDesc, { color: theme.subTextColor }]}>
-                  Gib einfach die 8 Ziffern für Tag, Monat, Stunde und Minute ein – Punkte und Doppelpunkt werden automatisch gesetzt (Beispiel: 20111530 wird zu 20.11. 15:30). Danach trägst du die Auftragszeit ein und siehst sofort den Abstand in Stunden, Minuten und Gesamtminuten.
-                </Text>
-              </View>
-
-              <View style={styles.guideStep}>
-                <Text style={[styles.guideStepTitle, { color: theme.textColor }]}>4. Hell- / Dunkelmodus</Text>
-                <Text style={[styles.guideStepDesc, { color: theme.subTextColor }]}>
-                  Oben rechts unter dem Banner kannst du jederzeit zwischen Light Mode und Dark Mode wechseln.
+                  Gib die 8 Ziffern für Tag, Monat, Stunde und Minute ein – Punkte und Doppelpunkt werden automatisch gesetzt (Beispiel: 20111530 wird zu 20.11. 15:30). Danach trägst du die Auftragszeit ein und siehst sofort den Abstand in Stunden, Minuten und Gesamtminuten.
                 </Text>
               </View>
             </View>
@@ -707,25 +739,45 @@ const styles = StyleSheet.create({
   },
   headerBannerContainer: {
     marginHorizontal: -14,
-    width: 'auto',
-    height: 92,
-    overflow: 'hidden',
     backgroundColor: '#061326',
+    marginBottom: 10,
+    overflow: 'hidden',
   },
   headerBannerImage: {
     width: '100%',
-    height: '100%',
+    height: undefined,
   },
-  utilityRow: {
+  bannerFallbackBox: {
+    paddingVertical: 18,
+    paddingHorizontal: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bannerFallbackTitle: {
+    color: '#ffffff',
+    fontSize: 15,
+    fontWeight: '900',
+    letterSpacing: 1,
+  },
+  bannerFallbackSub: {
+    color: '#94a3b8',
+    fontSize: 11,
+    marginTop: 4,
+    textAlign: 'center',
+  },
+  themeRow: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
-    marginTop: 8,
-    marginBottom: 6,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  themeRowText: {
+    flex: 1,
   },
   themeToggle: {
     borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
     borderRadius: 16,
   },
   themeToggleText: {
