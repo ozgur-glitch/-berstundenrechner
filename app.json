@@ -2,7 +2,7 @@
   "expo": {
     "name": "Überstundenrechner",
     "slug": "uberstundenrechner",
-    "version": "1.0.8",
+    "version": "1.0.9",
     "orientation": "portrait",
     "icon": "./icon.png",
     "userInterfaceStyle": "dark",
