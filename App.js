@@ -11,9 +11,7 @@ import {
   Image
 } from 'react-native';
 
-// Trage hier deinen echten GitHub-Benutzernamen, Repository-Namen und Branch ein:
-// Beispiel: 'https://raw.githubusercontent.com/OezguerCetin/ueberstundenrechner/main/header.png'
-const GITHUB_HEADER_URL = 'https://raw.githubusercontent.com/DEIN-USER/DEIN-REPO/main/header.png';
+const GITHUB_HEADER_URL = 'https://raw.githubusercontent.com/ozgur-glitch/-berstundenrechner/main/header.png';
 
 export default function App() {
   const [startTime, setStartTime] = useState('');
