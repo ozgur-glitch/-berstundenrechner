@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   StyleSheet,
   Text,
@@ -11,7 +11,14 @@ import {
   Image
 } from 'react-native';
 
-const GITHUB_HEADER_URL = 'https://raw.githubusercontent.com/ozgur-glitch/-berstundenrechner/main/header.png';
+// Lokales Asset aus deinem Projektordner – lädt sofort ohne Netzwerk-Verzögerung:
+// Passe den Pfad an, falls header.png z. B. unter './assets/header.png' liegt.
+const HEADER_BANNER_ASSET = require('./header.png');
+const RESOLVED_BANNER = Image.resolveAssetSource(HEADER_BANNER_ASSET);
+const INITIAL_BANNER_RATIO =
+  RESOLVED_BANNER && RESOLVED_BANNER.width > 0 && RESOLVED_BANNER.height > 0
+    ? RESOLVED_BANNER.width / RESOLVED_BANNER.height
+    : 3;
 
 export default function App() {
   const [startTime, setStartTime] = useState('');
@@ -25,7 +32,7 @@ export default function App() {
   const [emailErrorMsg, setEmailErrorMsg] = useState('');
 
   // Banner-Zustand für dynamisches Seitenverhältnis & Fehler-Fallback
-  const [bannerRatio, setBannerRatio] = useState(3);
+  const [bannerRatio, setBannerRatio] = useState(INITIAL_BANNER_RATIO);
   const [bannerLoadError, setBannerLoadError] = useState(false);
 
   const [isDarkMode, setIsDarkMode] = useState(false);
@@ -37,21 +44,6 @@ export default function App() {
   const endTimeInputRef = useRef(null);
   const emailInputRef = useRef(null);
   const orderInputRef = useRef(null);
-
-  useEffect(() => {
-    setBannerLoadError(false);
-    Image.getSize(
-      GITHUB_HEADER_URL,
-      (width, height) => {
-        if (width > 0 && height > 0) {
-          setBannerRatio(width / height);
-        }
-      },
-      () => {
-        setBannerLoadError(true);
-      }
-    );
-  }, []);
 
   // Strikte Validierung für Uhrzeiten (HH:MM)
   const processAndValidateTimeInput = (text) => {
@@ -323,20 +315,27 @@ export default function App() {
       />
       <View style={[styles.mainContainer, { backgroundColor: theme.bg }]}>
 
-        {/* FULL-BLEED PANORAMA BANNER */}
+        {/* FULL-BLEED PANORAMA BANNER (sofortiges Laden ohne Verzögerung) */}
         <View style={styles.headerBannerContainer}>
           {!bannerLoadError ? (
             <Image
-              source={{ uri: GITHUB_HEADER_URL }}
+              source={HEADER_BANNER_ASSET}
               style={[styles.headerBannerImage, { aspectRatio: bannerRatio }]}
               resizeMode="contain"
+              fadeDuration={0}
+              onLoad={(e) => {
+                const { width, height } = e.nativeEvent.source || {};
+                if (width > 0 && height > 0) {
+                  setBannerRatio(width / height);
+                }
+              }}
               onError={() => setBannerLoadError(true)}
             />
           ) : (
             <View style={styles.bannerFallbackBox}>
               <Text style={styles.bannerFallbackTitle}>ÜBERSTUNDENRECHNER</Text>
               <Text style={styles.bannerFallbackSub}>
-                header.png konnte nicht geladen werden – GITHUB_HEADER_URL prüfen
+                header.png konnte nicht geladen werden – Pfad in HEADER_BANNER_ASSET prüfen
               </Text>
             </View>
           )}
