@@ -7,14 +7,19 @@ import {
   TouchableOpacity,
   ScrollView,
   SafeAreaView,
-  StatusBar
+  StatusBar,
+  Image
 } from 'react-native';
+
+// Hinweis: Passe den Pfad an deinen Projektordner an (z. B. './header.png' oder '../header.png')
+// Alternativ per GitHub-Raw-URL: { uri: 'https://raw.githubusercontent.com/USER/REPO/main/header.png' }
+const HEADER_BANNER_SOURCE = { uri: 'https://raw.githubusercontent.com/placeholder/repo/main/header.png' };
 
 export default function App() {
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
   const [aircraftType, setAircraftType] = useState('B747_A340');
-  
+
   // States für den E-Mail Rechner Tab
   const [emailDateTime, setEmailDateTime] = useState('');
   const [orderDateTime, setOrderDateTime] = useState('');
@@ -133,7 +138,7 @@ export default function App() {
 
     if (diffMinutes > 30) {
       const thresholdTime = startMin + 30;
-      let firstIntervalMin = thresholdTime + 1; 
+      let firstIntervalMin = thresholdTime + 1;
 
       for (let t = firstIntervalMin; t <= startMin + diffMinutes; t += 15) {
         intervalCount++;
@@ -294,15 +299,24 @@ export default function App() {
   const theme = isDarkMode ? darkTheme : lightTheme;
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.bg }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: '#061326' }]}>
       <StatusBar
-        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
-        backgroundColor={theme.bg}
+        barStyle="light-content"
+        backgroundColor="#061326"
       />
-      <View style={styles.mainContainer}>
-        
-        {/* HEADER */}
-        <View style={styles.header}>
+      <View style={[styles.mainContainer, { backgroundColor: theme.bg }]}>
+
+        {/* FULL-BLEED BANNER HEADER (ohne Titel und ohne Dark-Mode-Button) */}
+        <View style={styles.headerBannerContainer}>
+          <Image
+            source={HEADER_BANNER_SOURCE}
+            style={styles.headerBannerImage}
+            resizeMode="cover"
+          />
+        </View>
+
+        {/* DARK MODE BUTTON AN NEUER STELLE UNTER DEM BANNER */}
+        <View style={styles.utilityRow}>
           <TouchableOpacity
             style={[styles.themeToggle, { backgroundColor: theme.cardBg, borderColor: theme.borderColor }]}
             onPress={() => setIsDarkMode(!isDarkMode)}
@@ -311,9 +325,6 @@ export default function App() {
               {isDarkMode ? '☀️ LIGHT MODE' : '🌙 DARK MODE'}
             </Text>
           </TouchableOpacity>
-
-          <Text style={[styles.title, { color: theme.titleColor }]}>AeroTime Tools</Text>
-          <View style={[styles.accentLine, { backgroundColor: theme.primary }]} />
         </View>
 
         {/* TAB NAVIGATION */}
@@ -379,15 +390,15 @@ export default function App() {
         {/* TAB 1: ÜBERSTUNDENRECHNER */}
         {activeTab === 'calc' ? (
           <View style={styles.calcViewWrapper}>
-            
+
             {/* EINGABE ZEITEN */}
             <View style={[styles.card, { backgroundColor: theme.cardBg, borderColor: theme.borderColor }]}>
               <Text style={[styles.cardLabel, { color: theme.primary }]}>ZEITFENSTER EINGEBEN</Text>
-              
+
               {errorMsg ? <Text style={[styles.errorText, { color: theme.errorColor }]}>{errorMsg}</Text> : null}
 
               <View style={styles.inputRow}>
-                
+
                 <View style={styles.inputWrapper}>
                   <Text style={[styles.inputSubLabel, { color: theme.subTextColor }]}>STD</Text>
                   <TextInput
@@ -499,7 +510,7 @@ export default function App() {
               <Text style={[styles.resultTitle, { color: result ? theme.successColor : theme.subTextColor }]}>
                 BERECHNUNGSERGEBNIS
               </Text>
-              
+
               <View style={styles.singleResultBox}>
                 <View style={[styles.resultBoxFull, { backgroundColor: theme.inputBg, borderColor: theme.borderColor }]}>
                   <Text style={[styles.resultBoxValue, { color: theme.textColor }]}>
@@ -527,7 +538,7 @@ export default function App() {
           <View style={styles.calcViewWrapper}>
             <View style={[styles.card, { backgroundColor: theme.cardBg, borderColor: theme.borderColor }]}>
               <Text style={[styles.cardLabel, { color: theme.primary }]}>ZEITDIFFERENZ ANPASSEN</Text>
-              
+
               {emailErrorMsg ? <Text style={[styles.errorText, { color: theme.errorColor }]}>{emailErrorMsg}</Text> : null}
 
               <View style={styles.emailInputSection}>
@@ -594,29 +605,38 @@ export default function App() {
             </View>
           </View>
         ) : (
-          /* TAB 3: ANLEITUNG & ENTWICKLERINFO */
+          /* TAB 3: ANLEITUNG FÜR ERSTBENUTZER & ENTWICKLERINFO */
           <ScrollView contentContainerStyle={styles.guideScrollContainer} keyboardShouldPersistTaps="handled">
             <View style={[styles.card, { backgroundColor: theme.cardBg, borderColor: theme.borderColor }]}>
-              <Text style={[styles.cardLabel, { color: theme.primary }]}>HANDBUCH & BEDIENUNG</Text>
-              
+              <Text style={[styles.cardLabel, { color: theme.primary }]}>SCHNELLSTART FÜR ERSTBENUTZER</Text>
+
               <View style={styles.guideStep}>
-                <Text style={[styles.guideStepTitle, { color: theme.textColor }]}>1. Überstundenrechner verwenden</Text>
+                <Text style={[styles.guideStepTitle, { color: theme.textColor }]}>1. Überstunden berechnen (Tab „Überstunden“)</Text>
                 <Text style={[styles.guideStepDesc, { color: theme.subTextColor }]}>
-                  Wechsle in den Tab "Überstunden". Gib unter "Zeitfenster eingeben" die Startzeit (STD) und Endzeit (OFB) im Format HH:MM ein. Das System korrigiert ungültige Zeiten automatisch. Unter "Flugzeugtyp wählen" bestimmst du den Faktor, und im Feld "Berechnungsergebnis" siehst du direkt die Industriezeit.
+                  • Zeiten eingeben: Tippe einfach nur die Zahlen ein (z. B. 0800 → 08:00). Links steht STD (Startzeit), rechts OFB (Endzeit). Nach 4 Ziffern springt die App automatisch zum nächsten Feld. Mit „Reset“ leerst du beide Felder.{'\n'}
+                  • Flugzeugtyp wählen: Wähle „B747 & A340/600“ (Faktor 6) oder „Alle anderen“ (Faktor 4).{'\n'}
+                  • Ergebnis ablesen: Unten siehst du die Gesamtdauer in Minuten und darunter deinen Wert in Industriezeit (z. B. 0,75 statt 45 Min.).
                 </Text>
               </View>
 
               <View style={styles.guideStep}>
-                <Text style={[styles.guideStepTitle, { color: theme.textColor }]}>2. E-Mail Rechner verwenden</Text>
+                <Text style={[styles.guideStepTitle, { color: theme.textColor }]}>2. Wie wird gerechnet? (Kurz erklärt)</Text>
                 <Text style={[styles.guideStepDesc, { color: theme.subTextColor }]}>
-                  Im Tab "E-Mail Rechner" kannst du unter "Zeitdifferenz anpassen" das Datum (mit automatischem Punkt nach dem Monat, z.B. 20.11.) und die Uhrzeit für die "Ankunft E-Mail" sowie die "Auftragszeit" eingeben (Format: TT.MM. HH:MM). Das Tool errechnet unter "Ergebnis Zeitabstand" automatisch den zeitlichen Abstand zwischen diesen Zeitpunkten.
+                  Bis 30 Minuten Differenz beträgt das Ergebnis 0,00. Liegt die Differenz über 30 Minuten, zählt die App ab Minute 31 in 15-Minuten-Schritten weiter und multipliziert jedes Intervall mit 15 und dem gewählten Flugzeug-Faktor (6 oder 4). Das Ergebnis wird in Dezimalstunden (Industriezeit) angezeigt.
                 </Text>
               </View>
 
               <View style={styles.guideStep}>
-                <Text style={[styles.guideStepTitle, { color: theme.textColor }]}>3. Allgemeine Berechnungslogik</Text>
+                <Text style={[styles.guideStepTitle, { color: theme.textColor }]}>3. E-Mail-Zeitabstand prüfen (Tab „E-Mail Rechner“)</Text>
                 <Text style={[styles.guideStepDesc, { color: theme.subTextColor }]}>
-                  Im Überstundenrechner wird ab einer Zeitdifferenz von mehr als 30 Minuten im 15-Minuten-Raster weitergezählt und mit dem flottenabhängigen Faktor multipliziert.
+                  Gib einfach die 8 Ziffern für Tag, Monat, Stunde und Minute ein – Punkte und Doppelpunkt werden automatisch gesetzt (Beispiel: 20111530 wird zu 20.11. 15:30). Danach trägst du die Auftragszeit ein und siehst sofort den Abstand in Stunden, Minuten und Gesamtminuten.
+                </Text>
+              </View>
+
+              <View style={styles.guideStep}>
+                <Text style={[styles.guideStepTitle, { color: theme.textColor }]}>4. Hell- / Dunkelmodus</Text>
+                <Text style={[styles.guideStepDesc, { color: theme.subTextColor }]}>
+                  Oben rechts unter dem Banner kannst du jederzeit zwischen Light Mode und Dark Mode wechseln.
                 </Text>
               </View>
             </View>
@@ -682,38 +702,36 @@ const styles = StyleSheet.create({
   mainContainer: {
     flex: 1,
     paddingHorizontal: 14,
-    paddingTop: 8,
+    paddingTop: 0,
     paddingBottom: 10,
   },
-  header: {
-    alignItems: 'center',
-    marginBottom: 8,
-    position: 'relative',
+  headerBannerContainer: {
+    marginHorizontal: -14,
+    width: 'auto',
+    height: 92,
+    overflow: 'hidden',
+    backgroundColor: '#061326',
+  },
+  headerBannerImage: {
+    width: '100%',
+    height: '100%',
+  },
+  utilityRow: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    marginTop: 8,
+    marginBottom: 6,
   },
   themeToggle: {
-    alignSelf: 'flex-end',
     borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 16,
-    marginBottom: 4,
   },
   themeToggleText: {
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '900',
-    letterSpacing: 1.2,
-    textAlign: 'center',
-  },
-  accentLine: {
-    width: 80,
-    height: 3,
-    borderRadius: 2,
-    marginTop: 4,
   },
   tabContainer: {
     flexDirection: 'row',
